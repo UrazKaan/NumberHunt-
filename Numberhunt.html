@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Number Hunt | 4-Board Strategy Game</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --cell-bg: #334155;
+            --cell-hover: #475569;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px 16px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--accent-blue);
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            margin-top: 2px;
+        }
+
+        #status-bar {
+            background-color: var(--card-bg);
+            border: 1px solid #334155;
+            padding: 7px 18px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--accent-yellow);
+            margin-bottom: 12px;
+            text-align: center;
+            min-width: 300px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .arena {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .player-sheet {
+            background-color: var(--card-bg);
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.3);
+        }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 6px;
+            gap: 12px;
+        }
+
+        .sheet-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .score-badge {
+            background-color: var(--bg-color);
+            padding: 3px 10px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .board-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 34px);
+            gap: 4px;
+        }
+
+        .cell {
+            width: 34px;
+            height: 34px;
+            background-color: var(--cell-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            padding: 0;
+        }
+
+        .cell:hover:not(:disabled) {
+            background-color: var(--cell-hover);
+            transform: translateY(-1px);
+        }
+
+        .cell:disabled {
+            cursor: default;
+        }
+
+        /* Cell States */
+        .selected-secret {
+            background-color: var(--accent-blue) !important;
+            color: #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+        }
+
+        .hit {
+            background-color: var(--accent-green) !important;
+            color: #0f172a;
+            font-weight: 800;
+        }
+
+        .near {
+            background-color: var(--accent-orange) !important;
+            color: #0f172a;
+            font-weight: 800;
+        }
+
+        .miss {
+            background-color: var(--accent-red) !important;
+            color: #ffffff;
+        }
+
+        .bot-hidden {
+            background-color: #0f172a !important;
+            color: #334155;
+            border: 1px dashed #334155;
+        }
+
+        /* Right Side Legend Panel */
+        .legend-panel {
+            background-color: var(--card-bg);
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            min-width: 195px;
+            box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.3);
+        }
+
+        .legend-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 9px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .legend-swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .controls {
+            margin-top: 12px;
+            display: flex;
+            gap: 12px;
+            min-height: 38px;
+        }
+
+        button.action-btn {
+            padding: 9px 20px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button.action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        #start-btn {
+            background-color: var(--accent-blue);
+            color: #0f172a;
+            display: none;
+        }
+
+        #start-btn:hover { background-color: #0ea5e9; }
+
+        #new-game-btn {
+            background-color: var(--accent-green);
+            color: #0f172a;
+            display: none;
+        }
+
+        #new-game-btn:hover { background-color: #16a34a; }
+
+        @media (max-width: 768px) {
+            body {
+                justify-content: flex-start;
+                padding: 10px;
+            }
+            .grid {
+                grid-template-columns: repeat(5, 30px);
+                gap: 3px;
+            }
+            .cell {
+                width: 30px;
+                height: 30px;
+                font-size: 0.8rem;
+            }
+            .player-sheet {
+                padding: 10px;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Secret Number Hunt</h1>
+        <div class="subtitle">Pick 5 secret numbers. Uncover your opponent's numbers before they find yours.</div>
+    </header>
+
+    <div id="status-bar">Setup Phase: Select 5 secret numbers on your top board (0/5)</div>
+
+    <div class="main-layout">
+        <div class="arena">
+            <!-- PLAYER'S SHEET -->
+            <div class="player-sheet">
+                <div class="sheet-header">
+                    <span class="sheet-title" style="color: var(--accent-blue);">Your Sheet</span>
+                    <span class="score-badge" id="player-score">Found: 0 / 5</span>
+                </div>
+
+                <div class="board-section">
+                    <div class="board-label">1. Your Secret Numbers</div>
+                    <div class="grid" id="player-secret-grid"></div>
+                </div>
+
+                <div class="board-section">
+                    <div class="board-label">2. Your Guess Board (Click to Attack)</div>
+                    <div class="grid" id="player-guess-grid"></div>
+                </div>
+            </div>
+
+            <!-- BOT'S SHEET -->
+            <div class="player-sheet">
+                <div class="sheet-header">
+                    <span class="sheet-title" style="color: var(--accent-red);">Bot's Sheet</span>
+                    <span class="score-badge" id="bot-score">Found: 0 / 5</span>
+                </div>
+
+                <div class="board-section">
+                    <div class="board-label">1. Bot's Secret Numbers (Hidden)</div>
+                    <div class="grid" id="bot-secret-grid"></div>
+                </div>
+
+                <div class="board-section">
+                    <div class="board-label">2. Bot's Guess Board</div>
+                    <div class="grid" id="bot-guess-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLOR LEGEND PANEL -->
+        <aside class="legend-panel">
+            <h3>Color Guide</h3>
+            <div class="legend-item">
+                <div class="legend-swatch" style="background-color: var(--accent-green);"></div>
+                <span>Green = Found!</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-swatch" style="background-color: var(--accent-orange);"></div>
+                <span>Orange / Yellow = Very close!</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-swatch" style="background-color: var(--accent-red);"></div>
+                <span>Red = Miss!</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-swatch" style="background-color: var(--accent-blue);"></div>
+                <span>Blue = Your Secret</span>
+            </div>
+        </aside>
+    </div>
+
+    <div class="controls">
+        <button class="action-btn" id="start-btn" onclick="startGame()">Start Match</button>
+        <button class="action-btn" id="new-game-btn" onclick="initSetup()">New Game!</button>
+    </div>
+
+    <script>
+        let gameState = 'SETUP'; // 'SETUP', 'PLAYER_TURN', 'BOT_TURN', 'GAME_OVER'
+        let playerSecrets = [];
+        let botSecrets = [];
+        let playerFound = [];
+        let botFound = [];
+        let playerGuesses = [];
+        let botGuesses = [];
+
+        const statusBar = document.getElementById('status-bar');
+        const startBtn = document.getElementById('start-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+
+        function isNearSecret(guess, remainingSecrets) {
+            const gRow = Math.floor((guess - 1) / 5);
+            const gCol = (guess - 1) % 5;
+
+            for (const secret of remainingSecrets) {
+                const sRow = Math.floor((secret - 1) / 5);
+                const sCol = (secret - 1) % 5;
+                if (Math.abs(gRow - sRow) <= 1 && Math.abs(gCol - sCol) <= 1 && guess !== secret) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function initSetup() {
+            gameState = 'SETUP';
+            playerSecrets = [];
+            botSecrets = generateBotSecrets();
+            playerFound = [];
+            botFound = [];
+            playerGuesses = [];
+            botGuesses = [];
+
+            document.getElementById('player-score').innerText = 'Found: 0 / 5';
+            document.getElementById('bot-score').innerText = 'Found: 0 / 5';
+            statusBar.innerText = 'Setup Phase: Select 5 secret numbers on your top board (0/5)';
+            statusBar.style.color = 'var(--accent-yellow)';
+            startBtn.style.display = 'none';
+            newGameBtn.style.display = 'none';
+
+            renderBoards();
+        }
+
+        function generateBotSecrets() {
+            const secrets = [];
+            while (secrets.length < 5) {
+                const rand = Math.floor(Math.random() * 25) + 1;
+                if (!secrets.includes(rand)) secrets.push(rand);
+            }
+            return secrets;
+        }
+
+        function renderBoards() {
+            createGrid('player-secret-grid', false, togglePlayerSecret);
+            createGrid('player-guess-grid', true, handlePlayerGuess);
+            createGrid('bot-secret-grid', true, null, true);
+            createGrid('bot-guess-grid', true, null);
+        }
+
+        function createGrid(elementId, disabled, clickHandler, isHiddenBotBoard = false) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            for (let i = 1; i <= 25; i++) {
+                const cell = document.createElement('button');
+                cell.className = 'cell';
+                cell.id = `${elementId}-${i}`;
+                cell.disabled = disabled;
+
+                if (isHiddenBotBoard) {
+                    cell.innerText = '?';
+                    cell.classList.add('bot-hidden');
+                } else {
+                    cell.innerText = i;
+                }
+
+                if (clickHandler) {
+                    cell.onclick = () => clickHandler(i);
+                }
+
+                container.appendChild(cell);
+            }
+        }
+
+        function togglePlayerSecret(num) {
+            if (gameState !== 'SETUP') return;
+
+            const cell = document.getElementById(`player-secret-grid-${num}`);
+            const index = playerSecrets.indexOf(num);
+
+            if (index > -1) {
+                playerSecrets.splice(index, 1);
+                cell.classList.remove('selected-secret');
+            } else if (playerSecrets.length < 5) {
+                playerSecrets.push(num);
+                cell.classList.add('selected-secret');
+            }
+
+            statusBar.innerText = `Setup Phase: Select 5 secret numbers on your top board (${playerSecrets.length}/5)`;
+            startBtn.style.display = playerSecrets.length === 5 ? 'inline-block' : 'none';
+        }
+
+        function startGame() {
+            if (playerSecrets.length !== 5) return;
+
+            gameState = 'PLAYER_TURN';
+            startBtn.style.display = 'none';
+            statusBar.innerText = 'Your Turn: Pick a number on Your Guess Board!';
+            statusBar.style.color = 'var(--accent-blue)';
+
+            for (let i = 1; i <= 25; i++) {
+                document.getElementById(`player-secret-grid-${i}`).disabled = true;
+                document.getElementById(`player-guess-grid-${i}`).disabled = false;
+            }
+        }
+
+        function handlePlayerGuess(num) {
+            if (gameState !== 'PLAYER_TURN' || playerGuesses.includes(num)) return;
+
+            playerGuesses.push(num);
+            const guessCell = document.getElementById(`player-guess-grid-${num}`);
+            guessCell.disabled = true;
+
+            const remainingBotSecrets = botSecrets.filter(s => !playerFound.includes(s));
+
+            if (remainingBotSecrets.includes(num)) {
+                playerFound.push(num);
+                guessCell.classList.add('hit');
+
+                const botSecretCell = document.getElementById(`bot-secret-grid-${num}`);
+                botSecretCell.innerText = num;
+                botSecretCell.classList.remove('bot-hidden');
+                botSecretCell.classList.add('hit');
+
+                document.getElementById('player-score').innerText = `Found: ${playerFound.length} / 5`;
+                statusBar.innerText = `Direct Hit! You found ${num}!`;
+                statusBar.style.color = 'var(--accent-green)';
+            } else if (isNearSecret(num, remainingBotSecrets)) {
+                guessCell.classList.add('near');
+                statusBar.innerText = `Very Close! A secret number is adjacent to ${num}.`;
+                statusBar.style.color = 'var(--accent-orange)';
+            } else {
+                guessCell.classList.add('miss');
+                statusBar.innerText = `Miss! ${num} is cold.`;
+                statusBar.style.color = 'var(--accent-red)';
+            }
+
+            if (checkGameOver()) return;
+
+            gameState = 'BOT_TURN';
+            setTimeout(botTurn, 900);
+        }
+
+        function botTurn() {
+            if (gameState !== 'BOT_TURN') return;
+
+            const available = [];
+            for (let i = 1; i <= 25; i++) {
+                if (!botGuesses.includes(i)) available.push(i);
+            }
+
+            const guess = available[Math.floor(Math.random() * available.length)];
+            botGuesses.push(guess);
+
+            const botGuessCell = document.getElementById(`bot-guess-grid-${guess}`);
+            const playerSecretCell = document.getElementById(`player-secret-grid-${guess}`);
+            const remainingPlayerSecrets = playerSecrets.filter(s => !botFound.includes(s));
+
+            if (remainingPlayerSecrets.includes(guess)) {
+                botFound.push(guess);
+                botGuessCell.classList.add('hit');
+                playerSecretCell.classList.remove('selected-secret');
+                playerSecretCell.classList.add('hit');
+
+                document.getElementById('bot-score').innerText = `Found: ${botFound.length} / 5`;
+                statusBar.innerText = `Alert! Bot guessed ${guess} and found your secret! Your turn.`;
+                statusBar.style.color = 'var(--accent-red)';
+            } else if (isNearSecret(guess, remainingPlayerSecrets)) {
+                botGuessCell.classList.add('near');
+                statusBar.innerText = `Bot guessed ${guess} — very close to one of your secrets! Your turn.`;
+                statusBar.style.color = 'var(--accent-orange)';
+            } else {
+                botGuessCell.classList.add('miss');
+                statusBar.innerText = `Bot guessed ${guess} and missed. Your turn!`;
+                statusBar.style.color = 'var(--accent-blue)';
+            }
+
+            if (checkGameOver()) return;
+            gameState = 'PLAYER_TURN';
+        }
+
+        function checkGameOver() {
+            if (playerFound.length === 5 || botFound.length === 5) {
+                gameState = 'GAME_OVER';
+                newGameBtn.style.display = 'inline-block';
+
+                for (let i = 1; i <= 25; i++) {
+                    document.getElementById(`player-guess-grid-${i}`).disabled = true;
+                }
+
+                for (const secret of botSecrets) {
+                    const cell = document.getElementById(`bot-secret-grid-${secret}`);
+                    cell.innerText = secret;
+                    cell.classList.remove('bot-hidden');
+                    if (!playerFound.includes(secret)) {
+                        cell.classList.add('selected-secret');
+                    }
+                }
+
+                if (playerFound.length === 5) {
+                    statusBar.innerText = 'Victory! You uncovered all of the Bots secret numbers!';
+                    statusBar.style.color = 'var(--accent-green)';
+                } else {
+                    statusBar.innerText = 'Defeat! The Bot found all your secret numbers first.';
+                    statusBar.style.color = 'var(--accent-red)';
+                }
+                return true;
+            }
+            return false;
+        }
+
+        initSetup();
+    </script>
+</body>
+</html>
